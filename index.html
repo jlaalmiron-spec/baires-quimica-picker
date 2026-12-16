@@ -1,0 +1,90 @@
+ 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Baires Quimica - Selector MASTER</title>
+    <script src="https://apis.google.com/js/api.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f6f7;
+            text-align: center;
+            padding: 25px;
+        }
+        h2 { color: #164A63; }
+        button {
+            background: #164A63;
+            color: white;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <h2>BAIRES QUIMICA SA</h2>
+    <p>Autorización del archivo MASTER</p>
+
+    <button id="selector" disabled>
+        Seleccionar MASTER
+    </button>
+
+    <p id="estado">Esperando autorización...</p>
+
+    <script>
+        const API_KEY = "AIzaSyD4w76Rw5GdnkZxNlEno0EsaFdcWRBGaUs";
+        const APP_ID = "60250487414";
+        const MASTER_ID = "1KAnpNAd8ZzKbko3PjVdIRcp8nKSk1blC";
+
+        let token = null;
+        let pickerReady = false;
+
+        function actualizarEstado() {
+            document.getElementById("selector").disabled =
+                !(token && pickerReady);
+        }
+
+        function recibirToken(valor) {
+            token = valor;
+            actualizarEstado();
+        }
+
+        gapi.load("picker", function () {
+            pickerReady = true;
+            actualizarEstado();
+        });
+
+        document.getElementById("selector").onclick = function () {
+            if (!token || !pickerReady) return;
+
+            const view = new google.picker.DocsView()
+                .setMimeTypes(
+                    "application/vnd.ms-excel.sheet.macroEnabled.12"
+                );
+
+            const picker = new google.picker.PickerBuilder()
+                .addView(view)
+                .setOAuthToken(token)
+                .setDeveloperKey(API_KEY)
+                .setAppId(APP_ID)
+                .setOrigin(window.location.origin)
+                .setCallback(function (data) {
+                    if (data.action === google.picker.Action.PICKED) {
+                        const id = data.docs[0].id;
+
+                        document.getElementById("estado").textContent =
+                            id === MASTER_ID
+                            ? "MASTER de prueba seleccionado."
+                            : "Archivo incorrecto. Seleccioná el MASTER de prueba.";
+                    }
+                })
+                .build();
+
+            picker.setVisible(true);
+        };
+    </script>
+</body>
+</html>
