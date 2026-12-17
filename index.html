@@ -83,7 +83,7 @@ boton.onclick = function() {
 function abrirPicker(token) {
 
     const view = new google.picker.DocsView()
-        .setMimeTypes(
+    .setOwnedByMe(false);
             "application/vnd.ms-excel.sheet.macroEnabled.12"
         );
 
