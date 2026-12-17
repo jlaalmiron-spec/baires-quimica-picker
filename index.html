@@ -6,9 +6,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Baires Quimica - MASTER</title>
 
-    <script src="https://apis.google.com/js/api.js"></script>
-    <script src="https://accounts.google.com/gsi/client"></script>
-
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -54,25 +51,62 @@ const MASTER_ID = "1Oc9a-WEvlDXwWDoLx_iZ05UWCe9EEGBN";
 const estado = document.getElementById("estado");
 const boton = document.getElementById("autorizar");
 
-const tokenClient = google.accounts.oauth2.initTokenClient({
-    client_id: CLIENT_ID,
-    scope: "https://www.googleapis.com/auth/drive.file",
-    callback: function(response) {
-        if (response.error) {
-            estado.textContent = "Error: " + response.error;
-            return;
-        }
-        abrirPicker(response.access_token);
-    },
-    error_callback: function(error) {
-        estado.textContent = "Error de autorización: " + error.type;
+let tokenClient;
+let pickerListo = false;
+let googleListo = false;
+
+function verificarCarga() {
+    if (pickerListo && googleListo) {
+        boton.disabled = false;
+        estado.textContent = "Listo para autorizar.";
     }
+}
+
+window.addEventListener("error", function(e) {
+    estado.textContent = "Error: " + e.message;
 });
 
-gapi.load("picker", function() {
-    boton.disabled = false;
-    estado.textContent = "Listo para autorizar.";
-});
+function iniciarPicker() {
+    gapi.load("picker", {
+        callback: function() {
+            pickerListo = true;
+            verificarCarga();
+        },
+        onerror: function() {
+            estado.textContent = "Error al cargar Google Picker.";
+        },
+        timeout: 15000,
+        ontimeout: function() {
+            estado.textContent = "Google Picker no respondió.";
+        }
+    });
+}
+
+function iniciarGoogle() {
+    try {
+        tokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: CLIENT_ID,
+            scope: "https://www.googleapis.com/auth/drive.file",
+            callback: function(response) {
+                if (response.error) {
+                    estado.textContent = "Error: " + response.error;
+                    return;
+                }
+                abrirPicker(response.access_token);
+            },
+            error_callback: function(error) {
+                estado.textContent =
+                    "Error de autorización: " + error.type;
+            }
+        });
+
+        googleListo = true;
+        verificarCarga();
+
+    } catch (error) {
+        estado.textContent = error.message;
+    }
+}
 
 boton.onclick = function() {
     tokenClient.requestAccessToken({
@@ -82,42 +116,67 @@ boton.onclick = function() {
 
 function abrirPicker(token) {
 
-    const view = new google.picker.DocsView()
-    .setOwnedByMe(false);
-            "application/vnd.ms-excel.sheet.macroEnabled.12"
-        );
+    try {
 
-    const picker = new google.picker.PickerBuilder()
-        .addView(view)
-        .setOAuthToken(token)
-        .setDeveloperKey(API_KEY)
-        .setAppId(APP_ID)
-        .setOrigin(window.location.origin)
-        .setCallback(function(data) {
+        const view = new google.picker.DocsView()
+            .setQuery("MASTER PRUEBA APP");
 
-            if (data.action === google.picker.Action.PICKED) {
+        const picker = new google.picker.PickerBuilder()
+            .addView(view)
+            .setOAuthToken(token)
+            .setDeveloperKey(API_KEY)
+            .setAppId(APP_ID)
+            .setOrigin(window.location.origin)
+            .setCallback(function(data) {
 
-                const id = data.docs[0].id;
+                if (data.action === google.picker.Action.PICKED) {
 
-                if (id === MASTER_ID) {
-                    estado.textContent =
-                        "MASTER de prueba seleccionado correctamente.";
-                } else {
-                    estado.textContent =
-                       "Archivo incorrecto. ID seleccionado: " + id;
+                    const id = data.docs[0].id;
+
+                    if (id === MASTER_ID) {
+                        estado.textContent =
+                            "MASTER de prueba seleccionado correctamente.";
+                    } else {
+                        estado.textContent =
+                            "Archivo incorrecto. ID seleccionado: " + id;
+                    }
                 }
-            }
 
-            if (data.action === google.picker.Action.CANCEL) {
-                estado.textContent = "Selección cancelada.";
-            }
+                if (data.action === google.picker.Action.CANCEL) {
+                    estado.textContent = "Selección cancelada.";
+                }
 
-        })
-        .build();
+            })
+            .build();
 
-    picker.setVisible(true);
+        picker.setVisible(true);
+
+    } catch (error) {
+        estado.textContent = "Error del Picker: " + error.message;
+    }
 }
 
+setTimeout(function() {
+    if (!pickerListo || !googleListo) {
+        estado.textContent =
+            "Carga incompleta. Picker: " + pickerListo +
+            " / Google: " + googleListo;
+    }
+}, 20000);
+
 </script>
+
+<script async defer
+    src="https://apis.google.com/js/api.js"
+    onload="iniciarPicker()"
+    onerror="estado.textContent='Error al cargar API de Google'">
+</script>
+
+<script async defer
+    src="https://accounts.google.com/gsi/client"
+    onload="iniciarGoogle()"
+    onerror="estado.textContent='Error al cargar autorización de Google'">
+</script>
+
 </body>
 </html>
